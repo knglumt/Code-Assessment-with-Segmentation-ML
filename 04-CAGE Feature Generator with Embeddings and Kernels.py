@@ -1216,7 +1216,7 @@ def calculate_kernel_similarities(student_graph, reference_graph):
 
     for name, kernel_fn in GRAPH_KERNELS.items():
         try:
-            print(f"\nRunning kernel: {name}") 
+            #print(f"\nRunning kernel: {name}")
             kernel = kernel_fn()
 
             if name == "EdgeHistogram":
@@ -1233,7 +1233,7 @@ def calculate_kernel_similarities(student_graph, reference_graph):
             similarities[name] = sim
 
         except Exception as e:
-            similarities[name] = None 
+            similarities[name] = None
 
     similarities = {k: (v if v is not None else -1) for k, v in similarities.items()}
 
@@ -1370,8 +1370,8 @@ def calculate_metrics(student_code, builderR, cfgR, ddgR, pl):
         'AST_Edge_Count': ast_edge_countS,
         'AST_GED': ast_ged,
         'AST_Embedding_Cosine_Distance': ast_embedding_cosine,
-        'AST_Embedding_Euclidean_Distance': ast_embedding_euclidean, 
-        'Student_AST_Embedding': student_ast_embedding,            
+        'AST_Embedding_Euclidean_Distance': ast_embedding_euclidean,
+        'Student_AST_Embedding': student_ast_embedding,
         'AST_Graph': astTextS,
         **ast_kernel_similarities,
 
@@ -1382,8 +1382,8 @@ def calculate_metrics(student_code, builderR, cfgR, ddgR, pl):
         'CFG_Edge_Count': cfg_edge_countS,
         'CFG_GED': cfg_ged,
         'CFG_Embedding_Cosine_Distance': cfg_embedding_cosine,
-        'CFG_Embedding_Euclidean_Distance': cfg_embedding_euclidean, 
-        'Student_CFG_Embedding': student_cfg_embedding,           
+        'CFG_Embedding_Euclidean_Distance': cfg_embedding_euclidean,
+        'Student_CFG_Embedding': student_cfg_embedding,
         'CFG_Graph': cfgTextS,
         **cfg_kernel_similarities,
 
@@ -1395,8 +1395,8 @@ def calculate_metrics(student_code, builderR, cfgR, ddgR, pl):
         'DDG_Var_Count': ddg_var_count,
         'DDG_GED': ddg_ged,
         'DDG_Embedding_Cosine_Distance': ddg_embedding_cosine,
-        'DDG_Embedding_Euclidean_Distance': ddg_embedding_euclidean, 
-        'Student_DDG_Embedding': student_ddg_embedding,           
+        'DDG_Embedding_Euclidean_Distance': ddg_embedding_euclidean,
+        'Student_DDG_Embedding': student_ddg_embedding,
         'DDG_Graph': ddgTextS,
         **ddg_kernel_similarities,
     }
@@ -1443,9 +1443,9 @@ def create_table(conn):
         Ref_AST_Embedding TEXT,
         Ref_CFG_Embedding TEXT,
         Ref_DDG_Embedding TEXT,
-        Student_AST_Embedding TEXT,           
-        Student_CFG_Embedding TEXT,           
-        Student_DDG_Embedding TEXT,          
+        Student_AST_Embedding TEXT,
+        Student_CFG_Embedding TEXT,
+        Student_DDG_Embedding TEXT,
         ELOC INTEGER,
         CC REAL,
         LLOC INTEGER,
@@ -1456,14 +1456,14 @@ def create_table(conn):
         AST_Edge_Count INTEGER,
         AST_GED INTEGER,
         AST_Embedding_Cosine_Distance REAL,
-        AST_Embedding_Euclidean_Distance REAL, 
+        AST_Embedding_Euclidean_Distance REAL,
         CFG_Tree_Depth INTEGER,
         CFG_Tree_Width INTEGER,
         CFG_Node_Count INTEGER,
         CFG_Edge_Count INTEGER,
         CFG_GED INTEGER,
         CFG_Embedding_Cosine_Distance REAL,
-        CFG_Embedding_Euclidean_Distance REAL, 
+        CFG_Embedding_Euclidean_Distance REAL,
         DDG_Tree_Depth INTEGER,
         DDG_Tree_Width INTEGER,
         DDG_Node_Count INTEGER,
@@ -1471,7 +1471,7 @@ def create_table(conn):
         DDG_Var_Count INTEGER,
         DDG_GED INTEGER,
         DDG_Embedding_Cosine_Distance REAL,
-        DDG_Embedding_Euclidean_Distance REAL, 
+        DDG_Embedding_Euclidean_Distance REAL,
         AST_VertexHistogram_Similarity REAL,
         AST_EdgeHistogram_Similarity REAL,
         AST_WeisfeilerLehman_Similarity REAL,
@@ -1522,7 +1522,7 @@ def insert_metrics(conn, metrics_data):
                 Ref_CFG_Tree_Depth, Ref_CFG_Tree_Width, Ref_CFG_Node_Count, Ref_CFG_Edge_Count,
                 Ref_DDG_Tree_Depth, Ref_DDG_Tree_Width, Ref_DDG_Node_Count, Ref_DDG_Edge_Count, Ref_DDG_Var_Count,
                 Ref_AST_Embedding, Ref_CFG_Embedding, Ref_DDG_Embedding,
-                Student_AST_Embedding, Student_CFG_Embedding, Student_DDG_Embedding, 
+                Student_AST_Embedding, Student_CFG_Embedding, Student_DDG_Embedding,
                 ELOC, CC, LLOC, Operands_Operators,
                 AST_Tree_Depth, AST_Tree_Width, AST_Node_Count, AST_Edge_Count, AST_GED, AST_Embedding_Cosine_Distance,
                 AST_Embedding_Euclidean_Distance, -- NEW
@@ -1537,9 +1537,9 @@ def insert_metrics(conn, metrics_data):
               ) VALUES (
                 ?,?,?,?,?,?,?,?,?,?,?,
                 ?,?,?,?,?,?,?,?,?,?,?,
-                ?,?,?,?,?,?,?,?,?,?,?, 
-                ?,?,?,?,?,?,?,?,?,?,?, 
-                ?,?,?,?,?,?,?,?,?,?,?, 
+                ?,?,?,?,?,?,?,?,?,?,?,
+                ?,?,?,?,?,?,?,?,?,?,?,
+                ?,?,?,?,?,?,?,?,?,?,?,
                 ?,?,?,?,?,?,?,?,?,?,?,
                 ?,?,?,?,?,?,?,?,?,?,?,
                 ?,?,?,?,?,?,?,?,?,?,?,
@@ -1576,9 +1576,9 @@ def insert_metrics(conn, metrics_data):
         json.dumps(metrics_data.get('Ref_AST_Embedding', [])),
         json.dumps(metrics_data.get('Ref_CFG_Embedding', [])),
         json.dumps(metrics_data.get('Ref_DDG_Embedding', [])),
-        json.dumps(metrics_data.get('Student_AST_Embedding', [])), 
-        json.dumps(metrics_data.get('Student_CFG_Embedding', [])), 
-        json.dumps(metrics_data.get('Student_DDG_Embedding', [])), 
+        json.dumps(metrics_data.get('Student_AST_Embedding', [])),
+        json.dumps(metrics_data.get('Student_CFG_Embedding', [])),
+        json.dumps(metrics_data.get('Student_DDG_Embedding', [])),
         metrics_data['ELOC'],
         metrics_data['CC'],
         metrics_data['LLOC'],
@@ -1589,14 +1589,14 @@ def insert_metrics(conn, metrics_data):
         metrics_data['AST_Edge_Count'],
         metrics_data['AST_GED'],
         metrics_data.get('AST_Embedding_Cosine_Distance', -1),
-        metrics_data.get('AST_Embedding_Euclidean_Distance', -1), 
+        metrics_data.get('AST_Embedding_Euclidean_Distance', -1),
         metrics_data['CFG_Tree_Depth'],
         metrics_data['CFG_Tree_Width'],
         metrics_data['CFG_Node_Count'],
         metrics_data['CFG_Edge_Count'],
         metrics_data['CFG_GED'],
         metrics_data.get('CFG_Embedding_Cosine_Distance', -1),
-        metrics_data.get('CFG_Embedding_Euclidean_Distance', -1), 
+        metrics_data.get('CFG_Embedding_Euclidean_Distance', -1),
         metrics_data['DDG_Tree_Depth'],
         metrics_data['DDG_Tree_Width'],
         metrics_data['DDG_Node_Count'],
@@ -1668,7 +1668,7 @@ def process_exam_directory(root_folder, conn, pl):
             if not os.path.isdir(question_path):
                 continue
 
-
+            print(question_path)
             student_question_refcode_map = {}
 
 
@@ -1823,7 +1823,7 @@ def process_exam_directory(root_folder, conn, pl):
                 student_cfg_graph = metrics.pop('CFG_Graph')
                 student_ddg_graph = metrics.pop('DDG_Graph')
 
-                 student_ast_embedding = metrics.pop('Student_AST_Embedding')
+                student_ast_embedding = metrics.pop('Student_AST_Embedding')
                 student_cfg_embedding = metrics.pop('Student_CFG_Embedding')
                 student_ddg_embedding = metrics.pop('Student_DDG_Embedding')
 
