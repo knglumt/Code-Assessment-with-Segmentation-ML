@@ -1,0 +1,86 @@
+import pandas as pd
+from sklearn.metrics import f1_score
+from scipy.stats import spearmanr
+import datetime
+
+input_file = "/content/drive/MyDrive/Colab Notebooks/results/consolidated/gridsearch_predictions_TOP25_TUNING_BEST.xlsx"
+df = pd.read_excel(input_file)
+
+
+required = ['Exam_Name', 'Question_ID', 'Segment_ID', 'Model', 'True_Grade', 'Predicted_Grade']
+missing = [c for c in required if c not in df.columns]
+if missing:
+    raise ValueError(f"Missing columns: {missing}")
+
+models = sorted(df['Model'].unique())
+
+def calculate_f1_scores(df):
+    results = []
+    grouped = df.groupby(['Exam_Name', 'Question_ID', 'Segment_ID'])
+
+    for (exam, question, segment), group in grouped:
+        row = {
+            'Exam_Name': exam,
+            'Question_ID': question,
+            'Segment_ID': segment
+        }
+
+        for model in models:
+            subgroup = group[group['Model'] == model]
+            if len(subgroup) > 0:
+                y_true = subgroup['True_Grade']
+                y_pred = subgroup['Predicted_Grade']
+                f1 = f1_score(y_true, y_pred, average='weighted')
+                row[f'F1-score {model}'] = round(f1, 4)
+            else:
+                row[f'F1-score {model}'] = None
+
+        results.append(row)
+
+    return pd.DataFrame(results)
+
+
+def calculate_spearman_correlation(df):
+    results = []
+    grouped = df.groupby(['Exam_Name', 'Question_ID'])
+
+    for (exam, question), group in grouped:
+        row = {
+            'Exam_Name': exam,
+            'Question_ID': question
+        }
+
+        for model in models:
+            subgroup = group[group['Model'] == model]
+            if len(subgroup) > 1:
+                y_true = subgroup['True_Grade']
+                y_pred = subgroup['Predicted_Grade']
+                corr, _ = spearmanr(y_true, y_pred)
+                corr = 0.0 if pd.isna(corr) else corr
+                row[f'Spearman {model}'] = round(corr, 4)
+            else:
+                row[f'Spearman {model}'] = None
+
+        results.append(row)
+
+    return pd.DataFrame(results)
+
+
+def save_outputs(f1_df, spearman_df):
+    timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+
+    f1_file = f"/content/drive/MyDrive/Colab Notebooks/results/consolidated/final_f1_scores_segment_{timestamp}.csv"
+    sp_file = f"/content/drive/MyDrive/Colab Notebooks/results/consolidated/final_spearman_question_{timestamp}.csv"
+
+    f1_df.to_csv(f1_file, index=False)
+    spearman_df.to_csv(sp_file, index=False)
+
+    print("✅ Saved:")
+    print(f"   Segment-based F1 → {f1_file}")
+    print(f"   Question-based Spearman → {sp_file}")
+
+
+f1_scores_df = calculate_f1_scores(df)
+spearman_df = calculate_spearman_correlation(df)
+
+save_outputs(f1_scores_df, spearman_df)
