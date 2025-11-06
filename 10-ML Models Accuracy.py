@@ -7,7 +7,7 @@ input_file = "/content/drive/MyDrive/Colab Notebooks/results/consolidated/gridse
 df = pd.read_excel(input_file)
 
 
-required = ['Exam_Name', 'Question_ID', 'Segment_ID', 'Model', 'True_Grade', 'Predicted_Grade']
+required = ['Exam_Name', 'Question_ID', 'Segment_ID', 'Ref_Score', 'Model', 'True_Grade', 'Predicted_Grade']
 missing = [c for c in required if c not in df.columns]
 if missing:
     raise ValueError(f"Missing columns: {missing}")
@@ -16,13 +16,14 @@ models = sorted(df['Model'].unique())
 
 def calculate_f1_scores(df):
     results = []
-    grouped = df.groupby(['Exam_Name', 'Question_ID', 'Segment_ID'])
+    grouped = df.groupby(['Exam_Name', 'Question_ID', 'Segment_ID', 'Ref_Score'])
 
-    for (exam, question, segment), group in grouped:
+    for (exam, question, segment, ref_score), group in grouped:
         row = {
             'Exam_Name': exam,
             'Question_ID': question,
-            'Segment_ID': segment
+            'Segment_ID': segment,
+            'Ref_Score': ref_score
         }
 
         for model in models:
