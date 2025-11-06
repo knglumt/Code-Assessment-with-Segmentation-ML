@@ -16,7 +16,15 @@ models = sorted(df['Model'].unique())
 
 def calculate_f1_scores(df):
     results = []
-    grouped = df.groupby(['Exam_Name', 'Question_ID', 'Segment_ID', 'Ref_Score'])
+
+    df_student = (
+        df.groupby(['Exam_Name', 'Question_ID', 'Segment_ID', 'Ref_Score', 'Model', 'Student_ID'])
+        [['True_Grade', 'Predicted_Grade']]
+        .sum()
+        .reset_index()
+    )
+
+    grouped = df_student.groupby(['Exam_Name', 'Question_ID', 'Segment_ID', 'Ref_Score'])
 
     for (exam, question, segment, ref_score), group in grouped:
         row = {
@@ -24,11 +32,12 @@ def calculate_f1_scores(df):
             'Question_ID': question,
             'Segment_ID': segment,
             'Ref_Score': ref_score,
-            'Sample_Count': len(group)     
+            'Sample_Count': group['Student_ID'].nunique()  
         }
 
         for model in models:
             subgroup = group[group['Model'] == model]
+
             if len(subgroup) > 0:
                 y_true = subgroup['True_Grade']
                 y_pred = subgroup['Predicted_Grade']
@@ -44,17 +53,26 @@ def calculate_f1_scores(df):
 
 def calculate_spearman_correlation(df):
     results = []
-    grouped = df.groupby(['Exam_Name', 'Question_ID'])
+
+    df_student = (
+        df.groupby(['Exam_Name', 'Question_ID', 'Model', 'Student_ID'])
+        [['True_Grade', 'Predicted_Grade']]
+        .sum()
+        .reset_index()
+    )
+
+    grouped = df_student.groupby(['Exam_Name', 'Question_ID'])
 
     for (exam, question), group in grouped:
         row = {
             'Exam_Name': exam,
             'Question_ID': question,
-            'Sample_Count': len(group)    
+            'Sample_Count': group['Student_ID'].nunique()  
         }
 
         for model in models:
             subgroup = group[group['Model'] == model]
+
             if len(subgroup) > 1:
                 y_true = subgroup['True_Grade']
                 y_pred = subgroup['Predicted_Grade']
