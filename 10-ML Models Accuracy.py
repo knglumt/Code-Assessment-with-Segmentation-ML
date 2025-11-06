@@ -78,7 +78,6 @@ def save_outputs(f1_df, spearman_df):
     f1_df.to_csv(f1_file, index=False)
     spearman_df.to_csv(sp_file, index=False)
 
-    print("✅ Saved:")
     print(f"   Segment-based F1 → {f1_file}")
     print(f"   Question-based Spearman → {sp_file}")
 
