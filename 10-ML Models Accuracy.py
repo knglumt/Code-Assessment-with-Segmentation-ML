@@ -23,7 +23,8 @@ def calculate_f1_scores(df):
             'Exam_Name': exam,
             'Question_ID': question,
             'Segment_ID': segment,
-            'Ref_Score': ref_score
+            'Ref_Score': ref_score,
+            'Sample_Count': len(group)     
         }
 
         for model in models:
@@ -48,7 +49,8 @@ def calculate_spearman_correlation(df):
     for (exam, question), group in grouped:
         row = {
             'Exam_Name': exam,
-            'Question_ID': question
+            'Question_ID': question,
+            'Sample_Count': len(group)    
         }
 
         for model in models:
