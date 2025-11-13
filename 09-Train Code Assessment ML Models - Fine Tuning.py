@@ -26,6 +26,7 @@ warnings.filterwarnings("ignore")
 
 output_dir = "/content/drive/MyDrive/Colab Notebooks/results"
 csv_path = "/content/drive/MyDrive/Colab Notebooks/exams/CAGE_TRAINING_SET.csv"
+
 REFERENCE_SCORE = 18
 
 
@@ -62,11 +63,11 @@ models_param_grid = {
     ),
     "DecisionTree": (
         DecisionTreeClassifier(class_weight='balanced', random_state=42),
-        {"max_depth": [None, 5, 10, 20, 50], "min_samples_split": [2,5,10]}
+        {"max_depth": [None, 5, 10, 20, 50], "min_samples_split": [1,2,5,10]}
     ),
     "ExtraTrees": (
         ExtraTreesClassifier(class_weight='balanced', random_state=42, n_jobs=-1),
-        {"n_estimators": [50, 100, 200, 300], "max_depth": [None, 5, 10, 20, 50]}
+        {"n_estimators": [10, 30, 50, 100, 200, 300], "max_depth": [None, 5, 10, 20, 50]}
     ),
     "RandomForest": (
         RandomForestClassifier(class_weight='balanced', random_state=42, n_jobs=-1),
@@ -74,17 +75,42 @@ models_param_grid = {
     ),
     "AdaBoost": (
         AdaBoostClassifier(random_state=42),
-        {"n_estimators": [50, 100, 200, 300], "learning_rate": [0.5,1.0,1.5]}
+        {"n_estimators": [50, 100, 200, 300, 400, 500], "learning_rate": [0.1,0.3,0.5,1.0,1.5]}
     ),
     "kNN": (
         KNeighborsClassifier(),
-        {"n_neighbors": [3,5,7], "weights": ["uniform","distance"]}
+        {"n_neighbors": [3,5,7,9,11], "weights": ["uniform","distance"]}
     ),
     "XGBoost": (
         XGBClassifier(random_state=42, eval_metric="logloss", use_label_encoder=False, n_jobs=-1),
-        {"n_estimators": [50, 100, 200, 300], "max_depth": [3,6,10], "learning_rate": [0.05,0.1,0.15]}
+        {"n_estimators": [10, 30, 50, 100, 200, 300], "max_depth": [1,3,6,10], "learning_rate": [0.01,0.03,0.05,0.1,0.15]}
     )
 }
+
+'''
+# ADDED PART OF GRIDSEARCH AFTER THE FIRST ITERATION
+models_param_grid = {
+    "DecisionTree": (
+        DecisionTreeClassifier(class_weight='balanced', random_state=42),
+        {"max_depth": [None], "min_samples_split": [1, 2]}
+    ),
+    "ExtraTrees": (
+        ExtraTreesClassifier(class_weight='balanced', random_state=42, n_jobs=-1),
+        {"n_estimators": [50, 30, 10], "max_depth": [10]}
+    ),
+    "AdaBoost": (
+        AdaBoostClassifier(random_state=42),
+        {"n_estimators": [300, 400, 500], "learning_rate": [0.5, 0.3, 0.1]}
+    ),
+    "kNN": (
+        KNeighborsClassifier(),
+        {"n_neighbors": [7, 9, 11], "weights": ["uniform"]}
+    ),
+    "XGBoost": (
+        XGBClassifier(random_state=42, eval_metric="logloss", use_label_encoder=False, n_jobs=-1),
+        {"n_estimators": [50, 30, 10], "max_depth": [3,1], "learning_rate": [0.05,0.03,0.01]}
+    )
+}'''
 
 
 outer_cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
