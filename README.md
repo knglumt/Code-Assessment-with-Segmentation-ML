@@ -63,8 +63,3 @@ The scripts are organized into three phases:
 
 This repository is licensed under the MIT License.
 
-## Citation
-
-If you use this pipeline for academic research, please cite:
-
-https://doi.org/10.1109/UBMK63289.2024.10773535
