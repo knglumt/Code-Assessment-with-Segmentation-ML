@@ -10,8 +10,6 @@ The scripts are organized into three phases:
 2. Feature Generation & Dataset Construction  
 3. Machine Learning Training & Evaluation  
 
-All scripts were updated recently (last week).
-
 ## Key Features
 
 ### 1. Automated Code Segmentation & Validation
@@ -47,58 +45,11 @@ All scripts were updated recently (last week).
 ### 6. Accuracy Evaluation & Consolidation
 - Consolidates predictions from multiple trained models.
 - Computes:
-  - Accuracy
-  - MSE / MAE
+  - F1
   - Spearman correlation
 - Produces summary accuracy reports.
 
-## Script Descriptions
-
-### 1. Segmentation & Preprocessing
-
-#### 1.1 – Create segment files.py
-Extracts segments from student submissions using code markers.
-
-#### 1.2 – Consolidate Reference Grades.py
-Combines instructor-assigned grades from multiple sources.
-
-#### 1.3 – Prepare Segment Grades.py
-Normalizes and aligns reference grades with segment files.
-
-#### 1.4 – Find segment scores.py
-Parses segment-level scoring and aligns numerical scores.
-
-#### 1.5 – Find Violated Segments.py
-Detects missing or inconsistent segments and generates violation reports.
-
-### 2. Feature Generation & Dataset Construction
-
-#### 2.1 – CAGE Feature Generator with Embeddings and Kernels.py
-Generates graph-based embeddings, kernel similarities, and code metrics.
-
-#### 2.2 – Create Dataset.py
-Merges features into a consolidated dataset (CSV or SQLite).
-
-#### 2.3 – Prepare training data.py
-Creates clean, filtered, ML-ready training datasets.
-
-### 3. Machine Learning Training & Evaluation
-
-#### 3.1 – Train Code Assessment ML Models – Feature Selection.py
-Runs baseline model training with selected feature sets.
-
-#### 3.2 – Train Code Assessment ML Models – Fine Tuning.py
-Performs grid search and cross-validation for optimal models.
-
-#### 3.3 – CSV Consolidator.py
-Merges prediction outputs into a single consolidated file.
-
-#### 3.4 – ML Models Accuracy.py
-Computes accuracy metrics and generates model performance reports.
-
-## Getting Started
-
-### Requirements
+## Requirements
 - Python 3.10 or later
 - Libraries:
   - pandas, numpy
@@ -108,5 +59,12 @@ Computes accuracy metrics and generates model performance reports.
   - graph kernel libraries
   - sqlite3
 
-### Run Instructions
-Run any script directly:
+## License
+
+This repository is licensed under the MIT License.
+
+## Citation
+
+If you use this pipeline for academic research, please cite:
+
+https://doi.org/10.1109/UBMK63289.2024.10773535
