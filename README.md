@@ -12,18 +12,18 @@ The scripts are organized into three phases:
 
 ## Key Features
 
-### 1. Automated Code Segmentation & Validation
+### Automated Code Segmentation & Validation
 - Creates per-segment files using instructor-defined markers.
 - Ensures every code segment is properly extracted and aligned.
 - Detects missing or violated segments.
 - Consolidates reference grades from multiple sources.
 
-### 2. Reference Grade Processing
+### Reference Grade Processing
 - Normalizes raw instructor grades.
 - Merges grading sheets into a unified dataset.
 - Ensures consistent segment–grade mapping.
 
-### 3. Advanced Feature Generation
+### Advanced Feature Generation
 - Graph-based embeddings (AST, CFG, DDG).
 - Multiple graph kernels:
   - Weisfeiler–Lehman
@@ -32,12 +32,12 @@ The scripts are organized into three phases:
   - Pyramid Match Kernel
 - Code metrics: complexity, structure, similarities.
 
-### 4. Dataset Construction
+### Dataset Construction
 - Combines all generated features into CSV/SQLite datasets.
 - Creates labels (True Grade vs. Reference Grade).
 - Cleans and preprocesses data for ML training.
 
-### 5. Machine Learning Model Training
+### Machine Learning Model Training
 - Baseline model training with multiple algorithms.
 - Feature selection and dimensionality reduction.
 - Hyperparameter tuning via grid search and cross-validation.
