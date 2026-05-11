@@ -1,99 +1,119 @@
 import os
 import re
+from pathlib import Path
+
+
+SUPPORTED_EXTENSIONS = {".txt", ".java", ".cpp"}
+
+
+def clean_base_filename(file_path):
+    base_filename = Path(file_path).stem
+    base_filename = re.sub(r"_Q\d+$", "", base_filename, flags=re.IGNORECASE)
+    return base_filename
+
 
 def split_and_clean_code_file(file_path, output_folder_path):
-    with open(file_path, 'r', encoding="utf-8") as file:
+    file_path = Path(file_path)
+    output_folder_path = Path(output_folder_path)
+
+    with open(file_path, "r", encoding="utf-8") as file:
         content = file.read()
 
-    # Detect refcode file
-    is_refcode_file = 'refcode' in os.path.basename(file_path).lower()
+    is_refcode_file = "refcode" in file_path.name.lower()
 
-    # Find all assessment comments with their positions
-    assessment_pattern = r'/\*\* ASSESSMENT.*?\*/'
-    assessments = list(re.finditer(assessment_pattern, content, flags=re.DOTALL))
+    assessment_pattern = r"/\*\*\s*ASSESSMENT\b.*?\*/"
+    assessments = list(re.finditer(assessment_pattern, content, flags=re.DOTALL | re.IGNORECASE))
 
     segments = []
-    current_pos = 0
 
-    # Handle all assessments and the code around them
-    for i, assessment in enumerate(assessments):
-        segment_number = i + 1
+    if not assessments:
+        if content.strip():
+            segments.append((1, None, content.strip()))
+    else:
+        code_before_first_assessment = content[:assessments[0].start()].strip()
 
-        # Get any code before the first assessment
-        if i == 0 and current_pos < assessment.start():
-            code_before = content[current_pos:assessment.start()].strip()
-            if code_before:
-                # This becomes part of the first segment's code
-                segments.append((segment_number, assessment.group(0), code_before))
+        for i, assessment in enumerate(assessments):
+            segment_number = i + 1
 
-        # Get code after this assessment
-        start_pos = assessment.end()
-        if i < len(assessments) - 1:
-            end_pos = assessments[i+1].start()
-        else:
-            end_pos = len(content)
+            start_pos = assessment.end()
 
-        student_code = content[start_pos:end_pos].strip()
+            if i < len(assessments) - 1:
+                end_pos = assessments[i + 1].start()
+            else:
+                end_pos = len(content)
 
-        # For first segment, append to existing code if we had code before
-        if i == 0 and segments and segments[0][0] == segment_number:
-            if student_code:
-                # Combine with any code before the assessment
-                segments[0] = (segment_number, segments[0][1],
-                              segments[0][2] + "\n" + student_code if segments[0][2] else student_code)
-        elif student_code:
-            segments.append((segment_number, assessment.group(0), student_code))
+            code = content[start_pos:end_pos].strip()
 
-        current_pos = end_pos
+            if i == 0 and code_before_first_assessment:
+                code = code_before_first_assessment + "\n" + code if code else code_before_first_assessment
 
-    # Handle case where there are no assessments at all
-    if not assessments and content.strip():
-        segments.append((1, None, content.strip()))
+            if code.strip():
+                segments.append((segment_number, assessment.group(0), code))
 
-    # Create output files for each segment
+    clean_base_name = clean_base_filename(file_path)
+
     for segment_number, assessment, code in segments:
-        # Skip empty segments
-        if not code.strip():
-            continue
+        segment_folder_path = output_folder_path / f"segment_{segment_number}"
+        segment_folder_path.mkdir(parents=True, exist_ok=True)
 
-        segment_folder_path = os.path.join(output_folder_path, f'segment_{segment_number}')
-        os.makedirs(segment_folder_path, exist_ok=True)
+        output_file_path = segment_folder_path / f"{clean_base_name}_segment_{segment_number}.txt"
 
-        base_filename = os.path.splitext(os.path.basename(file_path))[0]
-        output_file_path = os.path.join(segment_folder_path, f'{base_filename}_segment_{segment_number}.txt')
-
-        with open(output_file_path, 'w', encoding="utf-8") as output_file:
+        with open(output_file_path, "w", encoding="utf-8") as output_file:
             if is_refcode_file and assessment:
                 output_file.write(assessment + "\n" + code)
             else:
                 output_file.write(code)
 
+
+def should_process_file(file_path):
+    file_path = Path(file_path)
+
+    if not file_path.is_file():
+        return False
+
+    if file_path.suffix.lower() not in SUPPORTED_EXTENSIONS:
+        return False
+
+    # Avoid reprocessing generated segment files
+    if re.search(r"_segment_\d+", file_path.stem, flags=re.IGNORECASE):
+        return False
+
+    return True
+
+
 def process_code_files(question_folder_path):
-    for filename in os.listdir(question_folder_path):
-        if filename.endswith(('.txt', '.java', '.cpp')):
-            file_path = os.path.join(question_folder_path, filename)
+    question_folder_path = Path(question_folder_path)
+
+    for file_path in question_folder_path.iterdir():
+        if should_process_file(file_path):
             split_and_clean_code_file(file_path, question_folder_path)
 
+
 def process_exam_folder(exam_folder_path):
-    if not os.path.exists(exam_folder_path):
+    exam_folder_path = Path(exam_folder_path)
+
+    if not exam_folder_path.exists():
         print("Exam folder does not exist!")
         return
 
-    question_folders = [f for f in os.listdir(exam_folder_path) if os.path.isdir(os.path.join(exam_folder_path, f))]
+    question_folders = [
+        folder for folder in exam_folder_path.iterdir()
+        if folder.is_dir() and not folder.name.lower().startswith("segment_")
+    ]
 
     if not question_folders:
         print("No question folders found inside the exam folder.")
         return
 
     for question_folder in question_folders:
-        question_folder_path = os.path.join(exam_folder_path, question_folder)
-        print(f"Processing question folder: {question_folder}")
-        process_code_files(question_folder_path)
+        print(f"Processing question folder: {question_folder.name}")
+        process_code_files(question_folder)
+
 
 if __name__ == "__main__":
-    current_dir = os.getcwd()
-    exam_folder_name = input("Enter the exam folder name: ")
-    exam_folder_path = os.path.join(current_dir, exam_folder_name)
+    current_dir = Path.cwd()
+    exam_folder_name = input("Enter the exam folder name: ").strip()
+    exam_folder_path = current_dir / exam_folder_name
 
     process_exam_folder(exam_folder_path)
     print("Processing completed!")
