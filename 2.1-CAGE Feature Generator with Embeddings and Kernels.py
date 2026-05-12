@@ -1,3 +1,7 @@
+!pip install grakel --force-reinstall
+!pip install "numpy<2.0,>=1.26" --force-reinstall
+!pip install scipy==1.9.3 --force-reinstall
+
 import os
 import re
 import networkx as nx
