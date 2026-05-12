@@ -3,7 +3,7 @@ import pandas as pd
 from datetime import datetime
 
 # Consolidate reference grades in a file by reading them from the exam folders created by the instructors
-def process_grade_files(input_folder, output_file):
+def process_grade_files(input_folder):
     result_data = []
 
     for root, dirs, files in os.walk(input_folder):
@@ -21,7 +21,11 @@ def process_grade_files(input_folder, output_file):
                         if col.startswith('Q') and 'Score' not in col:
                             question_id = col
                             question_score = row[question_id]
-                            question_scores = row[question_id + ' Scores'] if question_id + ' Scores' in df.columns else None
+                            question_scores = (
+                                row[question_id + ' Scores']
+                                if question_id + ' Scores' in df.columns
+                                else None
+                            )
 
                             result_data.append({
                                 'ExamName': exam_name,
@@ -33,11 +37,19 @@ def process_grade_files(input_folder, output_file):
 
     result_df = pd.DataFrame(result_data)
 
+    # Save output CSV inside the input folder
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    output_file = os.path.join(
+        input_folder,
+        f"Reference_Grades_{timestamp}.csv"
+    )
+
     result_df.to_csv(output_file, index=False)
 
-input_folder = input("The root folder: ") #C:\Users\umitk\OneDrive\Documents\Python Scripts\data
-timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-output_file = f"Reference_Grades_{timestamp}.csv"
+    return output_file
 
-process_grade_files(input_folder, output_file)
-print(f"Saved to {output_file}")
+
+input_folder = input("The root folder: ")
+saved_file = process_grade_files(input_folder)
+
+print(f"Saved to: {saved_file}")
