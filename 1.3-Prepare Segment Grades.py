@@ -1,16 +1,22 @@
+import os
+from datetime import datetime
 import pandas as pd
 
-# Read the CSV file (default delimiter is comma)
-df = pd.read_csv('Reference_Grades_20250328_002500.csv')
+# Get input CSV file path
+input_csv = input("Enter input CSV file path: ").strip()
 
+# Read the CSV file
+df = pd.read_csv(input_csv)
+
+# Clean column names
 df.columns = df.columns.str.strip()
 
-# Check the columns to ensure they're correct
+# Check the columns
 print("Columns in the CSV:", df.columns.tolist())
 
 flattened_data = []
 
-# Process each row of the CSV.
+# Process each row of the CSV
 for idx, row in df.iterrows():
     exam_name = row['ExamName']
     student_id = row['StudentID']
@@ -27,8 +33,19 @@ for idx, row in df.iterrows():
             'Segment Score': score
         })
 
+# Create dataframe
 flat_df = pd.DataFrame(flattened_data)
 
-flat_df.to_excel('Segment_Scores.xlsx', index=False)
+# Generate output file path in same folder as input CSV
+input_folder = os.path.dirname(input_csv)
+timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
 
-print("Flattened data has been written to 'Segment_Scores.xlsx'")
+output_file = os.path.join(
+    input_folder,
+    f"Segment_Scores_{timestamp}.xlsx"
+)
+
+# Save Excel file
+flat_df.to_excel(output_file, index=False)
+
+print(f"Flattened data has been written to:\n{output_file}")
