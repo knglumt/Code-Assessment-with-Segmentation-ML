@@ -1,4 +1,3 @@
-```python
 import os
 import sqlite3
 from datetime import datetime
@@ -8,10 +7,12 @@ def scan_folder_structure(main_folder_path, db_path):
 
     data = []
 
+    # Check main folder
     if not os.path.isdir(main_folder_path):
         print(f"Error: Main folder not found at {main_folder_path}")
         return
 
+    # Traverse folders
     for root, dirs, files in os.walk(main_folder_path):
 
         txt_files = [f for f in files if f.endswith(".txt")]
@@ -27,14 +28,23 @@ def scan_folder_structure(main_folder_path, db_path):
                     content = "".join(lines).lower()
 
                     # Skip flag
-                    skip_flag = 1 if ("// skip" in content or "//skip" in content) else 0
+                    skip_flag = 1 if (
+                        "// skip" in content or "//skip" in content
+                    ) else 0
 
                     # Folder extraction
                     relative_path = os.path.relpath(root, main_folder_path)
                     path_parts = relative_path.split(os.sep)
 
-                    parent_folder = path_parts[0] if len(path_parts) > 0 else ""
-                    folder = path_parts[1] if len(path_parts) > 1 else ""
+                    parent_folder = (
+                        path_parts[0]
+                        if len(path_parts) > 0 else ""
+                    )
+
+                    folder = (
+                        path_parts[1]
+                        if len(path_parts) > 1 else ""
+                    )
 
                     inside_assessment = False
                     segment = ""
@@ -42,16 +52,17 @@ def scan_folder_structure(main_folder_path, db_path):
 
                     found_any_assessment = False
 
+                    # Process file line-by-line
                     for line in lines:
 
                         line_lower = line.lower()
 
-                        # Start assessment
+                        # Start assessment block
                         if "assessment" in line_lower:
 
                             found_any_assessment = True
 
-                            # Save unfinished previous segment
+                            # Save unfinished previous block
                             if inside_assessment and segment.strip():
 
                                 segment_id += 1
@@ -73,11 +84,11 @@ def scan_folder_structure(main_folder_path, db_path):
 
                             inside_assessment = True
 
-                        # Collect content
+                        # Collect segment text
                         if inside_assessment:
                             segment += line_lower
 
-                        # End assessment
+                        # End assessment block
                         if inside_assessment and "*/" in line_lower:
 
                             segment_id += 1
@@ -98,7 +109,8 @@ def scan_folder_structure(main_folder_path, db_path):
                             inside_assessment = False
                             segment = ""
 
-                    # File ended while still inside assessment
+                    # Edge case:
+                    # file ends while still inside assessment
                     if inside_assessment and segment.strip():
 
                         segment_id += 1
@@ -117,28 +129,28 @@ def scan_folder_structure(main_folder_path, db_path):
                         ])
 
                     # IMPORTANT:
-                    # If no assessment / no violations found,
-                    # still create an empty record for the file
+                    # If no assessment exists,
+                    # still insert an empty record
                     if not found_any_assessment:
 
                         data.append([
                             parent_folder,
                             folder,
                             file_name,
-                            0,  # no segment
-                            0,  # no violation
+                            0,
+                            0,
                             skip_flag
                         ])
 
             except Exception as e:
                 print(f"Error reading file {file_path}: {e}")
 
-    # SQLITE SECTION
+    # DATABASE SECTION
     with sqlite3.connect(db_path) as conn:
 
         cursor = conn.cursor()
 
-        # Create table even if empty
+        # Create table
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS violations (
                 parent_folder TEXT,
@@ -151,17 +163,34 @@ def scan_folder_structure(main_folder_path, db_path):
             )
         """)
 
-        # Clear old data
+        # Check columns
+        cursor.execute("PRAGMA table_info(violations)")
+        existing_columns = [
+            column[1]
+            for column in cursor.fetchall()
+        ]
+
+        # Add created_at if missing
+        if "created_at" not in existing_columns:
+
+            cursor.execute("""
+                ALTER TABLE violations
+                ADD COLUMN created_at TEXT
+            """)
+
+        # Clear existing rows
         cursor.execute("DELETE FROM violations")
 
-        timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        timestamp = datetime.now().strftime(
+            "%Y-%m-%d %H:%M:%S"
+        )
 
         rows_to_insert = [
             row + [timestamp]
             for row in data
         ]
 
-        # Insert records
+        # Insert data
         if rows_to_insert:
 
             cursor.executemany("""
@@ -179,18 +208,34 @@ def scan_folder_structure(main_folder_path, db_path):
 
             conn.commit()
 
-            print(f"Inserted {len(rows_to_insert)} records.")
+            print(
+                f"Successfully inserted "
+                f"{len(rows_to_insert)} records."
+            )
 
         else:
-            print("No records found, but empty table created.")
+            print(
+                "No records found, "
+                "but empty table created."
+            )
 
     print(f"Database created/updated at: {db_path}")
 
 
-# Example usage
-main_folder = input("Please enter the path to the main folder: ")
+# =========================
+# Example Usage
+# =========================
 
-db_path = "/content/drive/MyDrive/Colab Notebooks/exams/CAGE_DATASET_20250706.db"
+main_folder = input(
+    "Please enter the path to the main folder: "
+)
+
+db_path = (
+    "/content/drive/MyDrive/"
+    "Colab Notebooks/"
+    "Programming-Datasets/"
+    "Programming/"
+    "CAGE_DATASET_20261012.db"
+)
 
 scan_folder_structure(main_folder, db_path)
-```
