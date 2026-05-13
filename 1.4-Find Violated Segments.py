@@ -1,102 +1,196 @@
+```python
 import os
 import sqlite3
 from datetime import datetime
 
+
 def scan_folder_structure(main_folder_path, db_path):
+
     data = []
 
     if not os.path.isdir(main_folder_path):
         print(f"Error: Main folder not found at {main_folder_path}")
         return
 
-    for parent_folder in os.listdir(main_folder_path):
-        parent_folder_path = os.path.join(main_folder_path, parent_folder)
-        if os.path.isdir(parent_folder_path):
-            for folder in os.listdir(parent_folder_path):
-                folder_path = os.path.join(parent_folder_path, folder)
-                if os.path.isdir(folder_path):
-                    for file_name in os.listdir(folder_path):
-                        if file_name.endswith('.txt'):
-                            file_path = os.path.join(folder_path, file_name)
-                            try:
-                                with open(file_path, 'r', encoding='utf-8') as file:
-                                    lines = file.readlines()
-                                    content = ''.join(lines).lower()
+    for root, dirs, files in os.walk(main_folder_path):
 
-                                    skip_flag = 1 if ('// skip' in content ) or ('//skip' in content)  else 0
+        txt_files = [f for f in files if f.endswith(".txt")]
 
-                                    inside_assessment = False
-                                    segment = ""
-                                    segment_id = 0
+        for file_name in txt_files:
 
-                                    for line in lines:
-                                        line = line.lower()
-                                        if "assessment" in line :
-                                            if inside_assessment:
-                                                segment_id += 1
-                                                violation_flag = 1 if "@violation" in segment else 0
-                                                data.append([
-                                                    parent_folder, folder, file_name, segment_id, violation_flag, skip_flag
-                                                ])
-                                                segment = ""
-                                            inside_assessment = True
+            file_path = os.path.join(root, file_name)
 
-                                        if inside_assessment:
-                                            segment += line
+            try:
+                with open(file_path, "r", encoding="utf-8") as file:
 
-                                        if "*/" in line and inside_assessment:
-                                            segment_id += 1
-                                            violation_flag = 1 if "@violation" in segment else 0
-                                            data.append([
-                                                parent_folder, folder, file_name, segment_id, violation_flag, skip_flag
-                                            ])
-                                            inside_assessment = False
-                                            segment = ""
+                    lines = file.readlines()
+                    content = "".join(lines).lower()
 
-                                    # Edge case: file ends while inside an assessment block
-                                    if inside_assessment:
-                                        segment_id += 1
-                                        violation_flag = 1 if "@violation" in segment else 0
-                                        data.append([
-                                            parent_folder, folder, file_name, segment_id, violation_flag, skip_flag
-                                        ])
-                            except Exception as e:
-                                print(f"Error reading file {file_path}: {e}")
+                    # Skip flag
+                    skip_flag = 1 if ("// skip" in content or "//skip" in content) else 0
 
+                    # Folder extraction
+                    relative_path = os.path.relpath(root, main_folder_path)
+                    path_parts = relative_path.split(os.sep)
 
-    # Write to SQLite database
-    conn = sqlite3.connect(db_path)
-    cursor = conn.cursor()
+                    parent_folder = path_parts[0] if len(path_parts) > 0 else ""
+                    folder = path_parts[1] if len(path_parts) > 1 else ""
 
-    cursor.execute('''
-        CREATE TABLE IF NOT EXISTS violations (
-            parent_folder TEXT,
-            folder TEXT,
-            file_name TEXT,
-            violation_segment_id INTEGER,
-            violation_flag INTEGER,
-            skip_flag INTEGER
-        )
-    ''')
+                    inside_assessment = False
+                    segment = ""
+                    segment_id = 0
 
-    # Delete existing data from the violations table
-    cursor.execute("DELETE FROM violations")
+                    found_any_assessment = False
 
-    if data:
-        cursor.executemany('''
-            INSERT INTO violations (parent_folder, folder, file_name, violation_segment_id, violation_flag, skip_flag)
-            VALUES (?, ?, ?, ?, ?, ?)
-        ''', data)
-        conn.commit()
-        print(f"Successfully inserted {len(data)} records into the database.")
-    else:
-        print("No data found to insert into the database.")
+                    for line in lines:
 
-    conn.close()
+                        line_lower = line.lower()
+
+                        # Start assessment
+                        if "assessment" in line_lower:
+
+                            found_any_assessment = True
+
+                            # Save unfinished previous segment
+                            if inside_assessment and segment.strip():
+
+                                segment_id += 1
+
+                                violation_flag = (
+                                    1 if "@violation" in segment else 0
+                                )
+
+                                data.append([
+                                    parent_folder,
+                                    folder,
+                                    file_name,
+                                    segment_id,
+                                    violation_flag,
+                                    skip_flag
+                                ])
+
+                                segment = ""
+
+                            inside_assessment = True
+
+                        # Collect content
+                        if inside_assessment:
+                            segment += line_lower
+
+                        # End assessment
+                        if inside_assessment and "*/" in line_lower:
+
+                            segment_id += 1
+
+                            violation_flag = (
+                                1 if "@violation" in segment else 0
+                            )
+
+                            data.append([
+                                parent_folder,
+                                folder,
+                                file_name,
+                                segment_id,
+                                violation_flag,
+                                skip_flag
+                            ])
+
+                            inside_assessment = False
+                            segment = ""
+
+                    # File ended while still inside assessment
+                    if inside_assessment and segment.strip():
+
+                        segment_id += 1
+
+                        violation_flag = (
+                            1 if "@violation" in segment else 0
+                        )
+
+                        data.append([
+                            parent_folder,
+                            folder,
+                            file_name,
+                            segment_id,
+                            violation_flag,
+                            skip_flag
+                        ])
+
+                    # IMPORTANT:
+                    # If no assessment / no violations found,
+                    # still create an empty record for the file
+                    if not found_any_assessment:
+
+                        data.append([
+                            parent_folder,
+                            folder,
+                            file_name,
+                            0,  # no segment
+                            0,  # no violation
+                            skip_flag
+                        ])
+
+            except Exception as e:
+                print(f"Error reading file {file_path}: {e}")
+
+    # SQLITE SECTION
+    with sqlite3.connect(db_path) as conn:
+
+        cursor = conn.cursor()
+
+        # Create table even if empty
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS violations (
+                parent_folder TEXT,
+                folder TEXT,
+                file_name TEXT,
+                violation_segment_id INTEGER,
+                violation_flag INTEGER,
+                skip_flag INTEGER,
+                created_at TEXT
+            )
+        """)
+
+        # Clear old data
+        cursor.execute("DELETE FROM violations")
+
+        timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+        rows_to_insert = [
+            row + [timestamp]
+            for row in data
+        ]
+
+        # Insert records
+        if rows_to_insert:
+
+            cursor.executemany("""
+                INSERT INTO violations (
+                    parent_folder,
+                    folder,
+                    file_name,
+                    violation_segment_id,
+                    violation_flag,
+                    skip_flag,
+                    created_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+            """, rows_to_insert)
+
+            conn.commit()
+
+            print(f"Inserted {len(rows_to_insert)} records.")
+
+        else:
+            print("No records found, but empty table created.")
+
     print(f"Database created/updated at: {db_path}")
 
 
-# Example usage:
+# Example usage
 main_folder = input("Please enter the path to the main folder: ")
-db_path = '/content/drive/MyDrive/Colab Notebooks/exams/CAGE_DATASET_20250706.db'
+
+db_path = "/content/drive/MyDrive/Colab Notebooks/exams/CAGE_DATASET_20250706.db"
+
 scan_folder_structure(main_folder, db_path)
+```
