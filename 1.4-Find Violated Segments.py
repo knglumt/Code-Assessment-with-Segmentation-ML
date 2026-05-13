@@ -128,20 +128,6 @@ def scan_folder_structure(main_folder_path, db_path):
                             skip_flag
                         ])
 
-                    # IMPORTANT:
-                    # If no assessment exists,
-                    # still insert an empty record
-                    if not found_any_assessment:
-
-                        data.append([
-                            parent_folder,
-                            folder,
-                            file_name,
-                            0,
-                            0,
-                            skip_flag
-                        ])
-
             except Exception as e:
                 print(f"Error reading file {file_path}: {e}")
 
