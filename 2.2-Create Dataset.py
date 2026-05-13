@@ -2,7 +2,7 @@ import pandas as pd
 import sqlite3
 import os
 
-db_path = '/content/drive/MyDrive/Colab Notebooks/Programming-Datasets/Programming/ISIK_DATASET_20261012.db'
+db_path = '/content/drive/MyDrive/Colab Notebooks/Programming-Datasets/Programming/CAGE_DATASET_20261012.db'
 table_name = 'dataset'
 
 if not os.path.exists(db_path):
