@@ -2,7 +2,7 @@ import pandas as pd
 import sqlite3
 import os
 
-db_path = '/content/drive/MyDrive/Colab Notebooks/exams/CAGE_DATASET_20251001.db'
+db_path = '/content/drive/MyDrive/Colab Notebooks/Programming-Datasets/Programming/ISIK_DATASET_20261012.db'
 table_name = 'dataset'
 
 if not os.path.exists(db_path):
@@ -20,17 +20,17 @@ else:
         query = """
         SELECT
             cm.*, -- Include all columns from code_metrics
-            ss."Segment Score" AS Student_Score, -- Get student score from segment_scores
-            v.violation_flag,
-            v.skip_flag,
-            ss_ref."Segment Score" AS Ref_Score -- Get segment score from segment_scores for the reference file
+            ss."Segment Score" AS Student_Score,
+            COALESCE(v.violation_flag, 0) AS violation_flag,  -- 0 when no violation record exists
+            COALESCE(v.skip_flag, 0) AS skip_flag,            -- 0 when no violation record exists
+            ss_ref."Segment Score" AS Ref_Score
         FROM
             code_metrics cm
-        JOIN
+        LEFT JOIN                                             -- Changed: INNER → LEFT JOIN
             violations v ON
                 cm.Exam_Name = v.parent_folder AND
                 cm.Question_ID = v.folder AND
-                REPLACE(v.file_name, '.txt', '') = cm.Student_ID AND
+                cm.Ref_File = v.file_name AND
                 REPLACE(cm.Segment_ID, 'segment_', '') = CAST(v.violation_segment_id AS TEXT)
         JOIN
             segment_scores ss ON
@@ -38,12 +38,12 @@ else:
                 cm.Student_ID = ss."Student ID" AND
                 cm.Question_ID = ss."Question ID" AND
                 REPLACE(cm.Segment_ID, 'segment_', '') = CAST(ss."Segment ID" AS TEXT)
-        LEFT JOIN -- Use LEFT JOIN in case a reference score is not available for a specific segment
+        LEFT JOIN
             segment_scores ss_ref ON
                 cm.Exam_Name = ss_ref."Exam Name" AND
-                SUBSTR(cm.Ref_File, 1, INSTR(cm.Ref_File, '_segment_') - 1) = ss_ref."Student ID" AND -- Corrected join condition based on Ref_File
+                SUBSTR(cm.Ref_File, 1, INSTR(cm.Ref_File, '_segment_') - 1) = ss_ref."Student ID" AND
                 cm.Question_ID = ss_ref."Question ID" AND
-                REPLACE(cm.Segment_ID, 'segment_', '') = CAST(ss_ref."Segment ID" AS TEXT);
+                REPLACE(cm.Segment_ID, 'segment_', '') = CAST(ss_ref."Segment ID" AS TEXT)
         """
 
         # Read the data from the joined tables into a pandas DataFrame
