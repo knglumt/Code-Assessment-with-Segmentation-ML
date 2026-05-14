@@ -11,7 +11,9 @@ prefixes = [
     "overall_metrics",
     "segment_level_metrics",
     "feature_importance",
-    "feature_selection_scores"
+    "feature_selection_scores",
+    "gridsearch_predictions",
+    "summary"
 ]
 
 os.makedirs(output_folder, exist_ok=True)
