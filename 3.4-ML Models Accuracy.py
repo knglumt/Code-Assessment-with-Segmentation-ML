@@ -132,23 +132,59 @@ def calculate_spearman_per_refscore(df):
 
     return pd.DataFrame(results)
 
+def calculate_f1_per_question(df):
+    results = []
+
+    df_student = (
+        df.groupby(['Exam_Name', 'Question_ID', 'Model', 'Student_ID'])
+        [['True_Grade', 'Predicted_Grade']]
+        .sum()
+        .reset_index()
+    )
+
+    grouped = df_student.groupby(['Exam_Name', 'Question_ID'])
+
+    for (exam, question), group in grouped:
+        row = {
+            'Exam_Name': exam,
+            'Question_ID': question,
+            'Sample_Count': group['Student_ID'].nunique()
+        }
+
+        for model in models:
+            subgroup = group[group['Model'] == model]
+
+            if len(subgroup) > 0:
+                y_true = subgroup['True_Grade']
+                y_pred = subgroup['Predicted_Grade']
+                f1 = f1_score(y_true, y_pred, average='weighted')
+                row[f'F1-score {model}'] = round(f1, 4)
+            else:
+                row[f'F1-score {model}'] = None
+
+        results.append(row)
+
+    return pd.DataFrame(results)
 
 
 def save_outputs(f1_df, spearman_df):
     timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
 
     f1_file = f"/content/drive/MyDrive/Colab Notebooks/results/consolidated/final_f1_scores_segment_{timestamp}.csv"
+    f1_question_file = f"/content/drive/MyDrive/Colab Notebooks/results/consolidated/final_f1_question_{timestamp}.csv"
     sp_file = f"/content/drive/MyDrive/Colab Notebooks/results/consolidated/final_spearman_question_{timestamp}.csv"
     f1_refscore_file = f"/content/drive/MyDrive/Colab Notebooks/results/consolidated/final_f1_by_ref_score_{timestamp}.csv"
     sp_refscore_file = f"/content/drive/MyDrive/Colab Notebooks/results/consolidated/final_spearman_by_ref_score_{timestamp}.csv"
 
     f1_df.to_csv(f1_file, index=False)
+    f1_question_df.to_csv(f1_question_file, index=False)
     spearman_df.to_csv(sp_file, index=False)
 
     f1_refscore_df.to_csv(f1_refscore_file, index=False)
     spearman_refscore_df.to_csv(sp_refscore_file, index=False)
 
     print(f"Segment-based F1 → {f1_file}")
+    print(f"Question-based F1 → {f1_question_file}")
     print(f"Question-based Spearman → {sp_file}")
 
     print(f"Ref Score-based F1 → {f1_refscore_file}")
@@ -157,8 +193,10 @@ def save_outputs(f1_df, spearman_df):
 
 f1_scores_df = calculate_f1_scores(df)
 spearman_df = calculate_spearman_correlation(df)
+f1_question_df = calculate_f1_per_question(df)
 f1_refscore_df = calculate_f1_per_refscore(df)
 spearman_refscore_df = calculate_spearman_per_refscore(df)
+
 
 
 save_outputs(f1_scores_df, spearman_df)
