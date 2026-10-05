@@ -208,10 +208,6 @@ def scan_folder_structure(main_folder_path, db_path):
     print(f"Database created/updated at: {db_path}")
 
 
-# =========================
-# Example Usage
-# =========================
-
 main_folder = input(
     "Please enter the path to the main folder: "
 )
