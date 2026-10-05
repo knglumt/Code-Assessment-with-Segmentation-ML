@@ -21,7 +21,6 @@ else:
 
         # Create the table in the database
         # Assuming the column names in the Excel file will be used as table column names
-        # You might need to adjust this part based on the actual column names and data types
         columns = ", ".join([f'"{col}"' for col in df_scores.columns])
         create_table_query = f'CREATE TABLE IF NOT EXISTS {table_name} ({columns})'
         cursor.execute(create_table_query)
