@@ -6,6 +6,8 @@ from datetime import datetime
 import joblib
 import numpy as np
 import pandas as pd
+import sklearn
+import xgboost
 from scipy.stats import spearmanr
 
 from sklearn.base import BaseEstimator, ClassifierMixin, clone
@@ -35,7 +37,7 @@ csv_path = "/content/drive/MyDrive/Colab Notebooks/FULL/TRAINING_FULL_20260514.c
 
 # One full run (nested CV + final models) is done for each value in this list.
 # Models are saved with the value in the file name, e.g. RandomForestClassifier_best_18.joblib
-REFERENCE_SCORES = [2,3,4,5,6,7,8,9]
+REFERENCE_SCORES = [2, 3, 4, 5, 6, 7, 8, 9]
 
 feature_columns = [
     'CFG_GraphletSampling_Similarity', 'AST_GraphletSampling_Similarity',
@@ -59,6 +61,11 @@ target_column = 'Student_Score'
 # XGBoost wrapper: handles score classes that are missing from a training fold
 # (XGBoost requires labels 0..k-1). It encodes/decodes labels internally, so it
 # can be used and saved like any other sklearn classifier.
+#
+# __getstate__/__setstate__ store the booster in XGBoost's JSON format, so the
+# saved .joblib files can be loaded with a different xgboost version
+# (avoids "XGBoostError: input stream corrupted").
+# NOTE: this class must be defined (same name) wherever joblib.load is called.
 # ----------------------------------------------------------------------------
 class XGBClassifier_(BaseEstimator, ClassifierMixin):
     def __init__(self, n_estimators=100, max_depth=6, learning_rate=0.1):
@@ -85,6 +92,24 @@ class XGBClassifier_(BaseEstimator, ClassifierMixin):
     @property
     def feature_importances_(self):
         return self.model_.feature_importances_
+
+    # ---- version-proof pickling ----
+    def __getstate__(self):
+        state = self.__dict__.copy()
+        if "model_" in state:
+            m = state.pop("model_")
+            state["_xgb_params"] = m.get_params()
+            state["_xgb_json"] = bytes(m.get_booster().save_raw(raw_format="json"))
+        return state
+
+    def __setstate__(self, state):
+        xgb_json = state.pop("_xgb_json", None)
+        xgb_params = state.pop("_xgb_params", None)
+        self.__dict__.update(state)
+        if xgb_json is not None:
+            m = XGBClassifier(**xgb_params)
+            m.load_model(bytearray(xgb_json))
+            self.model_ = m
 
 
 # ----------------------------------------------------------------------------
@@ -306,6 +331,13 @@ def run(reference_score):
             "outer_cv_f1_mean": float(cv_mean_f1[model_name]) if model_name in cv_mean_f1 else None,
             "n_train_rows": int(len(df)),
             "trained_at": timestamp,
+            "versions": {
+                "xgboost": xgboost.__version__,
+                "scikit-learn": sklearn.__version__,
+                "numpy": np.__version__,
+                "pandas": pd.__version__,
+                "joblib": joblib.__version__,
+            },
         }, path)
         saved.append(fname)
         print(f"Saved {'(BEST) ' if is_best else ''}{path}")
