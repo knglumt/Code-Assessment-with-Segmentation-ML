@@ -35,8 +35,6 @@ output_dir = "/content/drive/MyDrive/Colab Notebooks/FULL/results"
 model_dir = os.path.join(output_dir, "models")
 csv_path = "/content/drive/MyDrive/Colab Notebooks/FULL/TRAINING_FULL_20260514.csv"
 
-# One full run (nested CV + final models) is done for each value in this list.
-# Models are saved with the value in the file name, e.g. RandomForestClassifier_best_18.joblib
 REFERENCE_SCORES = [2, 3, 4, 5, 6, 7, 8, 9]
 
 feature_columns = [
@@ -57,16 +55,6 @@ id_columns = ['Exam_Name', 'Student_ID', 'Question_ID', 'Segment_ID', 'Ref_File'
 target_column = 'Student_Score'
 
 
-# ----------------------------------------------------------------------------
-# XGBoost wrapper: handles score classes that are missing from a training fold
-# (XGBoost requires labels 0..k-1). It encodes/decodes labels internally, so it
-# can be used and saved like any other sklearn classifier.
-#
-# __getstate__/__setstate__ store the booster in XGBoost's JSON format, so the
-# saved .joblib files can be loaded with a different xgboost version
-# (avoids "XGBoostError: input stream corrupted").
-# NOTE: this class must be defined (same name) wherever joblib.load is called.
-# ----------------------------------------------------------------------------
 class XGBClassifier_(BaseEstimator, ClassifierMixin):
     def __init__(self, n_estimators=100, max_depth=6, learning_rate=0.1):
         self.n_estimators = n_estimators
@@ -112,10 +100,6 @@ class XGBClassifier_(BaseEstimator, ClassifierMixin):
             self.model_ = m
 
 
-# ----------------------------------------------------------------------------
-# MODELS + GRIDS
-# ----------------------------------------------------------------------------
-# key -> (estimator, grid, file-name prefix, needs scaling)
 models_param_grid = {
     "LogisticRegression": (
         LogisticRegression(max_iter=1000, class_weight='balanced', random_state=42),
@@ -310,7 +294,7 @@ def run(reference_score):
         print("No final model could be trained.")
         return
 
-    # best model = highest mean outer-CV F1 (honest estimate); fall back to inner CV score
+
     scored = {n: cv_mean_f1[n] for n in finals if n in cv_mean_f1}
     best_name = max(scored, key=scored.get) if scored else max(finals, key=lambda n: finals[n][0].best_score_)
 
@@ -320,7 +304,7 @@ def run(reference_score):
         fname = f"{file_prefix}_best_{reference_score}.joblib" if is_best else f"{file_prefix}_{reference_score}.joblib"
         path = os.path.join(model_dir, fname)
         joblib.dump({
-            "model": gs.best_estimator_,            # Pipeline (scaler+model) or plain estimator
+            "model": gs.best_estimator_,            
             "features": feature_columns,
             "target": target_column,
             "reference_score": reference_score,
